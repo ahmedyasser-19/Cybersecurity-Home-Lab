@@ -40,7 +40,9 @@ See [Threat hunting – Infostealer](docs/threat-hunting.md).
 - [Evidence and validation checklist](docs/evidence-checklist.md)
 - [Detection engineering](docs/detection-engineering.md)
 - [Threat hunting – Infostealer](docs/threat-hunting.md)
+- [Complete home lab installation runbook](docs/deployment/home-lab-installation.md)
 - [Windows telemetry deployment](docs/deployment/windows-telemetry.md)
+- [Screenshot evidence request](docs/evidence/screenshot-checklist.md)
 
 ## Working principles
 

@@ -12,7 +12,7 @@ The lab has three virtual machines:
 | Windows Server | Single monitored target | Splunk Universal Forwarder; Windows-native event logs |
 | Ubuntu 24.04 LTS | SIEM | Splunk Enterprise 10.9.0.3, native .deb installation |
 
-Tailscale is installed on the lab systems as a separate connectivity overlay. Its remaining authentication, membership, and end-to-end validation were deferred.
+Tailscale is the intended overlay network and is installed on Kali Linux, Windows Server, and Ubuntu. The VMs do **not** need to share one fixed private subnet for peer-to-peer lab communication when Tailscale is authenticated and routing/firewall policy permits it. VMware NAT/Host-only networking may still be used for internet access or local VM management. Tailscale login, tailnet membership, and peer-to-peer tests were previously deferred and remain unverified until evidence is collected.
 
 **Attack scope:** infostealer behavior only. Do not include ransomware or brute-force scenarios in the current attack/hunting implementation.
 
@@ -20,7 +20,7 @@ Tailscale is installed on the lab systems as a separate connectivity overlay. It
 
 ## 2. Important network history — verify before use
 
-The supplied deployment documents refer to an earlier VMnet1 network:
+The supplied deployment documents refer to an earlier VMnet1 network (historical only; not a mandatory topology):
 - Subnet: `192.168.10.0/24`
 - Windows target: `192.168.10.128`
 - Ubuntu SIEM: `192.168.10.130`
@@ -53,7 +53,28 @@ ip -br addr
 ip route
 ```
 
-Record the current host-only address for all three VMs and confirm that they share the intended lab subnet.
+Record both the local VM adapter addresses and Tailscale IPv4 addresses. For lab traffic intended to use Tailscale, test peer reachability by Tailscale IP/hostname instead of requiring all VMs to share one VMware subnet.
+
+
+
+## 2A. Windows Server 2019 ISO and VM installation
+
+The earlier supplied PDF mentions Windows Server 2022, but the requested target for this build documentation is **Windows Server 2019**. Use a genuine evaluation ISO from Microsoft's Evaluation Center; do not download repackaged ISOs from third-party sites.
+
+- Official download portal: https://www.microsoft.com/en-us/evalcenter/evaluate-windows-server-2019
+- User-provided installation walkthrough: https://youtu.be/hMnsgTc0Xvk?si=PuO0QfwaLMNDgZQn
+
+VM creation procedure (VMware Workstation):
+1. Create a new virtual machine and select the Windows Server 2019 ISO as its installer image.
+2. Use a descriptive name such as `Windows-Server-2019-SOC`.
+3. Assign resources according to the actual host capacity; the source guide suggests 2 vCPU and 2–4 GB RAM, with 40–60 GB disk as a starting point. These are reference values, not a claim about the VM's current allocation.
+4. Choose the VMware network adapter mode that provides the required internet access and/or local management. Tailscale provides the intended cross-VM overlay once all peers are logged in.
+5. Boot the ISO, select language/keyboard, choose Install now, select the required Windows Server 2019 edition with Desktop Experience if a GUI is needed, accept the license, and choose Custom installation.
+6. Select the VM's virtual disk, complete setup, set a strong unique Administrator password, and sign in.
+7. Install VMware Tools if required for display, clipboard, and guest integration; verify the installation rather than assuming it succeeded.
+8. Install Windows updates, set a clear hostname, and capture the OS build and network configuration.
+
+Do not claim the current target is definitely Server 2019 until the Windows About/`winver` screenshot confirms it. The previously supplied PDF says Server 2022; this runbook records the user's requested 2019 target and flags that evidence check.
 
 ## 3. VMware virtual disk and Ubuntu filesystem
 

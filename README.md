@@ -42,6 +42,7 @@ See [Threat hunting – Infostealer](docs/threat-hunting.md).
 - [Threat hunting – Infostealer](docs/threat-hunting.md)
 - [Complete home lab installation runbook](docs/deployment/home-lab-installation.md)
 - [Windows telemetry deployment](docs/deployment/windows-telemetry.md)
+- [Windows Server preparation: VMware Tools, Tailscale, Chrome, Caldera agent, and Splunk forwarding](docs/deployment/windows-server-preparation.md)
 - [Screenshot evidence request](docs/evidence/screenshot-checklist.md)
 
 ## Working principles

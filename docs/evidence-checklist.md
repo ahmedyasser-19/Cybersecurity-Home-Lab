@@ -1,72 +1,56 @@
 # Evidence and Validation Checklist
 
-Capture screenshots or text output that proves each milestone. Redact passwords, tokens, private keys, and other secrets before committing evidence.
+Capture sanitized screenshots or text output for each milestone. Redact passwords, tokens, private keys, browser secrets, and personal data before committing evidence.
 
 ## Ubuntu / Splunk server
 
-- [ ] Ubuntu release and kernel version.
-- [ ] Current interface addresses and routing table.
-- [ ] Splunk package version and package installation status.
-- [ ] Splunk first-run acceptance completed.
-- [ ] Splunk service running.
-- [ ] Splunk Web reachable.
-- [ ] Receiving port configuration documented.
-- [ ] Receiving listener verified locally.
+- [ ] Ubuntu release and current interface addresses.
+- [ ] Splunk Enterprise version and package status.
+- [ ] Splunk service running and Splunk Web reachable.
+- [ ] Receiving port enabled and listener verified.
+- [ ] Available indexes, hosts, sources, and sourcetypes recorded.
 
-Suggested commands (run on Ubuntu):
-
-```bash
-lsb_release -a
-ip -br addr
-ip route
-dpkg -s splunk | grep -E '^(Status|Version|Architecture):'
-sudo /opt/splunk/bin/splunk status
-sudo ss -lntp
-```
-
-## Windows target / forwarder
+## Windows target / Universal Forwarder
 
 - [ ] Windows edition and build.
-- [ ] Sysmon service and driver status.
-- [ ] Sysmon configuration source and version documented.
-- [ ] Universal Forwarder version.
-- [ ] Universal Forwarder service status.
-- [ ] Effective inputs configuration reviewed.
-- [ ] Effective outputs configuration reviewed.
-- [ ] Required event channels confirmed to exist.
-- [ ] Forwarder-to-Splunk connectivity tested.
+- [ ] Universal Forwarder version and service status.
+- [ ] Effective inputs.conf and outputs.conf reviewed.
+- [ ] Security channel exists and is readable by the forwarder.
+- [ ] Audit Process Creation (4688) policy checked.
+- [ ] Include command line in process creation events setting checked.
+- [ ] Object Access auditing and test-file SACL checked if 4663 is required.
+- [ ] Filtering Platform Connection auditing checked only if 5156 is required.
+- [ ] PowerShell Script Block Logging checked only if 4104 is required.
 
-Suggested PowerShell checks (run on Windows):
+## Infostealer scenario evidence
 
-```powershell
-Get-Service *Splunk*
-Get-Service Sysmon*
-Test-NetConnection -ComputerName <SPLUNK_SERVER_IP> -Port <RECEIVING_PORT>
-```
+- [ ] Caldera operation report saved with per-ability status and timestamps.
+- [ ] Confirmed process execution evidence (Security 4688, if configured).
+- [ ] Browser credential-store path references recorded without exposing credential contents.
+- [ ] File/object access evidence (Security 4663) if configured.
+- [ ] Staging/copy evidence, if observable in the configured native logs.
+- [ ] Network connection evidence (Security 5156) if configured.
+- [ ] Destination and protocol context recorded.
+- [ ] No credential theft or successful transfer claim without outcome evidence.
 
-Replace placeholders only after confirming the actual Splunk server address and configured receiving port.
+## Hunting and IOC correlation
 
-## Splunk ingestion
+- [ ] Telemetry inventory and time range captured before hunting.
+- [ ] Baseline of normal browser and administrative activity.
+- [ ] Search results for process creation and credential-store references.
+- [ ] Search results for file/object access, if available.
+- [ ] Search results for network context, if available.
+- [ ] Correlation rationale and identifiers documented; do not use timestamp proximity alone.
+- [ ] IOCs extracted and searched across the available sources.
+- [ ] False positives and coverage gaps documented.
+- [ ] Positive test and benign/negative test captured before detection validation.
 
-- [ ] A baseline Windows event is searchable.
-- [ ] A Sysmon event is searchable.
-- [ ] Source, sourcetype, host, index, and timestamp are correct.
-- [ ] Events arrive after a controlled test action.
-- [ ] At least two relevant telemetry sources can be correlated.
+## Deferred network validation
 
-## Network / Tailscale (deferred)
-
-- [ ] Tailscale authenticated on each intended node.
-- [ ] Nodes appear in the same tailnet.
-- [ ] Peer addresses recorded.
-- [ ] Required peer-to-peer connectivity tested.
-- [ ] Routing and firewall behavior documented.
+- [ ] Tailscale authentication and tailnet membership.
+- [ ] Peer connectivity and routing.
+- [ ] Current forwarding path documented.
 
 ## Evidence handling
 
-Do not commit:
-- Credentials, API keys, access tokens, private keys, recovery codes.
-- Unredacted personal data or unrelated production logs.
-- Large raw log bundles unless explicitly needed and reviewed.
-
-Prefer small, sanitized screenshots and text outputs. Record the date and the exact validation step in the implementation status document.
+Do not commit credentials, tokens, private keys, browser databases, recovered secrets, or raw personal data. Prefer small sanitized screenshots and text outputs. Record date, test window, exact search, and result in the implementation status document.

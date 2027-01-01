@@ -1,56 +1,54 @@
 # Cybersecurity Home Lab
 
-A practical, evidence-driven cybersecurity home lab for learning attack simulation, telemetry collection, detection engineering, and SOC investigation workflows.
+An evidence-driven cybersecurity home lab focused on one scenario: **infostealer-style access to stored browser credentials**, telemetry validation, threat hunting, IOC correlation, and SOC investigation.
 
-## Lab goals
+## Project scope
 
-- Build and validate an isolated lab network.
-- Generate controlled security-relevant activity on a Windows target.
-- Collect endpoint and network telemetry centrally with Splunk.
-- Correlate events across available data sources.
-- Develop and document detection use cases, investigation workflows, and indicators of compromise (IOCs).
+- Generate controlled infostealer-like activity on the Windows Server lab target using MITRE Caldera.
+- Collect available Windows telemetry and forward it to Splunk Enterprise.
+- Hunt for suspicious access to browser credential stores and related staging or network activity.
+- Correlate endpoint events and IOCs, document findings, and develop a focused detection.
+- Do not claim credential theft or successful data transfer without evidence of the outcome.
 
 ## Current lab components
 
 | Component | Role | Current known state |
 |---|---|---|
-| Kali Linux VM | Security testing / activity generation | Present in the lab; detailed validation is pending |
-| Windows Server VM | Windows target / victim | Present; Sysmon installation has been reported |
-| Ubuntu 24.04 VM | Splunk server / manager | Splunk Enterprise 10.9.0.3 installed using the native Debian package |
-| Splunk Universal Forwarder | Windows telemetry forwarding | Installed/configuration work is in progress; data-flow validation is pending |
-| Tailscale | Connectivity between lab systems | Installed on lab systems; login, tailnet membership, and end-to-end connectivity still require validation |
+| Kali Linux VM | Caldera / authorized activity host | Present; scenario evidence must be checked against the operation report |
+| Windows Server VM | Single lab target | Present; Windows Security telemetry is the planned non-Sysmon source |
+| Ubuntu 24.04 VM | Splunk server | Splunk Enterprise 10.9.0.3 installed natively |
+| Splunk Universal Forwarder | Windows event forwarding | Installed; effective inputs, outputs, and current ingestion require validation |
+| Tailscale | Private connectivity overlay | Installed on lab systems; remaining validation is deferred |
 
-> Scope note: The Windows Server VM is documented as the lab target. Active Directory and DNS roles are not assumed.
+**Telemetry decision:** Sysmon is not part of the current approved design. Hunting must use Windows-native event sources that are actually enabled and ingested. Missing event types must be recorded as coverage gaps, not treated as proof that activity did not occur.
 
-## Project status
+## Threat hunting workflow
 
-This repository distinguishes confirmed implementation from pending validation. A component is not considered complete merely because it has been installed.
+1. Validate host, index, source, sourcetype, time range, and available Windows event IDs.
+2. Establish a baseline for process creation and normal browser activity.
+3. Hunt for process command lines and file access involving browser credential stores.
+4. Correlate credential-store references with file access, staging, and network context where available.
+5. Extract and search IOCs; document confidence and limitations.
+6. Convert only evidence-backed behavior into a tested detection.
+
+See [Threat hunting – Infostealer](docs/threat-hunting.md).
+
+## Project documentation
 
 - [Architecture](docs/architecture.md)
 - [Implementation status](docs/implementation-status.md)
 - [Evidence and validation checklist](docs/evidence-checklist.md)
 - [Detection engineering](docs/detection-engineering.md)
+- [Threat hunting – Infostealer](docs/threat-hunting.md)
 
 ## Working principles
 
-1. Preserve approved architecture decisions; do not introduce new platforms or services without an explicit design decision.
+1. Preserve approved architecture; do not add technologies without an explicit decision.
 2. Validate every implementation step and retain evidence.
-3. Record unresolved issues rather than hiding them.
-4. Separate implemented capabilities from future improvements.
-5. Use only authorized, controlled activity inside the lab environment.
-
-## Repository structure
-
-```text
-.
-├── README.md
-└── docs/
-    ├── architecture.md
-    ├── implementation-status.md
-    ├── evidence-checklist.md
-    └── detection-engineering.md
-```
+3. Distinguish installed, configured, tested, and validated.
+4. Record unresolved issues and telemetry gaps.
+5. Use only authorized, controlled activity on lab systems.
 
 ## Disclaimer
 
-This project is intended for defensive cybersecurity education and testing in systems and networks that you own or are explicitly authorized to assess.
+This project is for defensive cybersecurity education and testing on systems and networks owned by the project owner or explicitly authorized for assessment.

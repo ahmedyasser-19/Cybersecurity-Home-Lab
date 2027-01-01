@@ -4,6 +4,9 @@ This checklist lists the screenshots needed to turn the deployment runbook into 
 
 ## A. VMware and VM inventory
 
+1A. Windows Server 2019 ISO source/download page or mounted ISO label (do not upload the ISO to GitHub; it is large and may be license-restricted).
+1B. Windows Server `winver` or Settings → System → About showing Server 2019 edition/build.
+
 1. VMware Workstation VM list showing Kali, Windows Server, and Ubuntu VMs.
 2. Each VM's network adapter settings (NAT / Host-only / VMnet selection).
 3. Each VM's hardware summary (CPU, RAM, disk) if available.
@@ -47,6 +50,12 @@ This checklist lists the screenshots needed to turn the deployment runbook into 
 
 ## E. Kali and Caldera
 
+32A. Kali `ip -br addr` and `tailscale ip -4` (if authenticated).
+32B. Caldera repository/version and dependency installation evidence.
+32C. Terminal showing Python virtual environment activation and dependency installation result.
+32D. Caldera server startup output and listener on TCP 8888.
+32E. Windows-to-Kali TCP 8888 test using the current Tailscale IP/hostname.
+
 32. Kali OS/version and terminal showing the Caldera installation directory.
 33. Terminal history or installation notes showing the actual Caldera installation steps (do not include tokens/passwords).
 34. Caldera version and server startup status.
@@ -55,6 +64,14 @@ This checklist lists the screenshots needed to turn the deployment runbook into 
 37. Caldera operation details for the infostealer scenario.
 38. Per-ability results/status and timestamps.
 39. Windows-side evidence corresponding to the executed abilities.
+
+## F. Tailscale on all three VMs
+
+40A. Tailscale client installed and signed in on Kali Linux.
+40B. Tailscale client installed and signed in on Windows Server.
+40C. Tailscale client installed and signed in on Ubuntu.
+40D. Tailscale admin/device list showing all three devices in the same tailnet (hide account details if desired).
+40E. Peer ping/connectivity tests between each required pair using Tailscale IPs or MagicDNS names.
 
 ## F. Tailscale — only when deferred validation resumes
 

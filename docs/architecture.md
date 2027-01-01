@@ -2,61 +2,70 @@
 
 ## Logical components
 
-The current lab is organized around three virtual machines:
+The current lab uses three virtual machines:
 
-1. **Kali Linux** — generates authorized test activity.
-2. **Windows Server** — acts as the Windows target. Sysmon installation has been reported.
-3. **Ubuntu 24.04** — hosts Splunk Enterprise and serves as the central log analysis system.
+1. **Kali Linux** — hosts MITRE Caldera and generates authorized infostealer test activity.
+2. **Windows Server** — the single target endpoint.
+3. **Ubuntu 24.04** — hosts Splunk Enterprise for centralized search and investigation.
 
-The intended telemetry path is:
+## Telemetry path
 
 ```text
-[Kali Linux]
-     |
-     | Authorized lab activity
-     v
+[Kali Linux / MITRE Caldera]
+          |
+          | Authorized infostealer test operation
+          v
 [Windows Server - Target]
-     |
-     | Windows Event Logs / Sysmon events
-     v
+          |
+          | Enabled Windows Event Log channels
+          v
 [Splunk Universal Forwarder]
-     |
-     | Forwarded events (transport configuration to be validated)
-     v
+          |
+          | Forwarded events
+          v
 [Ubuntu 24.04 - Splunk Enterprise]
-     |
-     v
-[Search, correlation, detections, investigations]
+          |
+          v
+[Threat hunting | IOC correlation | Detection | SOC investigation]
 ```
 
-Tailscale is installed on the lab systems according to the project notes. Its operational status and end-to-end connectivity have not yet been validated, so it is not represented as a confirmed working transport path.
+## Telemetry design decision
 
-## Known Ubuntu network configuration
+**Sysmon is excluded from the current approved design.** The hunting work must not depend on Sysmon Event IDs, ProcessGuid, or Sysmon-specific sourcetypes.
 
-The Ubuntu VM has been observed with:
+Candidate native Windows sources for the infostealer investigation, subject to configuration and ingestion validation:
 
-| Interface | Address | Purpose / status |
-|---|---|---|
-| ens33 | 192.168.142.128/24 | DHCP-connected interface |
-| ens37 | 192.168.90.20/24 | Manually configured host-only interface |
-| docker0 | 172.17.0.1/16 | Docker bridge; observed down |
+- **Security 4688** — process creation; command-line visibility requires the relevant audit policy and command-line inclusion setting.
+- **Security 4663** — object access; requires Object Access auditing and an appropriate SACL on the target files. It is not automatically generated for every file.
+- **Security 5156** — Windows Filtering Platform permitted connection; requires the relevant Filtering Platform auditing and can be high volume.
+- **PowerShell Operational 4104** — script-block content, only if the relevant PowerShell logging policy is enabled and the channel is collected.
 
-These values are a recorded snapshot, not a guarantee that addresses will remain unchanged. Confirm the current addresses before changing forwarding destinations or firewall rules.
+These are candidate sources, not confirmed current coverage. Verify actual event arrival and fields in Splunk before relying on a hunt.
 
-## Splunk deployment decision
+## Splunk deployment
 
-- Splunk Enterprise is installed natively from a Debian package on Ubuntu.
+- Splunk Enterprise 10.9.0.3 is installed natively on Ubuntu.
 - Docker is not part of the approved current deployment.
-- The Ubuntu VM is the Splunk server/manager.
-- The Windows target is intended to run the Universal Forwarder.
+- Windows Server is intended to run Splunk Universal Forwarder.
+- Confirm the actual receiver address, port, inputs, outputs, index, and sourcetype from the live configuration before changing anything.
 
-## Explicitly unconfirmed items
+## Network notes
 
-- Successful Tailscale authentication and tailnet membership.
-- End-to-end reachability between all lab VMs.
-- The final Splunk receiving port and Windows forwarder destination.
-- Complete Windows Event Log and Sysmon input configuration.
-- Successful ingestion, parsing, and timestamp validation in Splunk.
-- Any Active Directory or DNS role on the Windows Server.
+Previously observed Ubuntu addresses:
+- ens33: 192.168.142.128/24
+- ens37: 192.168.90.20/24
 
-Do not infer these items from installation status alone.
+These are historical observations, not guaranteed current values. Confirm addresses before using them in configuration.
+
+Tailscale is installed on lab systems. Remaining authentication, membership, and end-to-end validation are deferred; it is not assumed to be the forwarding path.
+
+## Explicitly unconfirmed
+
+- Current Windows audit policy and command-line process auditing.
+- Whether Security 4663 or 5156 auditing is configured.
+- Whether PowerShell 4104 is enabled and collected.
+- Effective Universal Forwarder inputs and outputs.
+- Current event ingestion, field extraction, and timestamp quality.
+- Exact Caldera ability outcomes for the infostealer operation.
+
+Do not infer coverage from installation status alone. No Active Directory or DNS role is assumed on Windows Server.

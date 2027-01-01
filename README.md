@@ -40,6 +40,7 @@ See [Threat hunting – Infostealer](docs/threat-hunting.md).
 - [Evidence and validation checklist](docs/evidence-checklist.md)
 - [Detection engineering](docs/detection-engineering.md)
 - [Threat hunting – Infostealer](docs/threat-hunting.md)
+- [Windows telemetry deployment](docs/deployment/windows-telemetry.md)
 
 ## Working principles
 

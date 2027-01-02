@@ -22,7 +22,6 @@ This document separates confirmed implementation from work that still requires v
 | Windows Security | Authentication, audit, and security events | A small number of events observed; audit coverage requires review |
 | Windows System | OS and service events | Events observed in Splunk |
 | Windows Application | Application events | Events observed in Splunk |
-| PowerShell Operational | Script-block logging | Not in the current collection baseline; do not add as a required source |
 
 ## SOC capabilities
 
@@ -54,7 +53,6 @@ This document separates confirmed implementation from work that still requires v
 
 - Keep native Splunk Enterprise; do not migrate to Docker without approval.
 - Sysmon is part of the approved current Windows telemetry baseline.
-- Do not add PowerShell Operational collection as a dependency unless the architecture is explicitly revised.
 - Do not assume Active Directory or DNS roles on Windows Server.
 
 ## Update procedure

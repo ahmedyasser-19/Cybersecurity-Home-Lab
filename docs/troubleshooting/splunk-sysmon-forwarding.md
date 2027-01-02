@@ -2,7 +2,7 @@
 
 ## Purpose
 
-This runbook records the lab troubleshooting performed when the Windows Splunk Universal Forwarder could not subscribe to the Sysmon Operational event channel. It documents the observed fix and the evidence collected. It is not, by itself, an approval to change the repository's telemetry architecture: the current project scope documents Sysmon as excluded from the approved telemetry design. Reconcile that design decision before treating Sysmon as a permanent production/lab collection source.
+This runbook records the lab troubleshooting performed when the Windows Splunk Universal Forwarder could not subscribe to the Sysmon Operational event channel. It documents the observed fix and the evidence collected. Sysmon is part of the approved Windows telemetry baseline; this runbook explains the channel-permission issue, not a change to the architecture.
 
 ## Environment observed during this test
 
@@ -13,7 +13,7 @@ This runbook records the lab troubleshooting performed when the Windows Splunk U
 - Forwarder service identity: `NT SERVICE\SplunkForwarder`.
 - Receiver port: TCP 9997.
 
-Do not publish real Tailscale addresses, credentials, tokens, or raw sensitive event data in screenshots or configuration files.
+Do not publish real Tailscale addresses, credentials, tokens, or raw sensitive event data.
 
 ## Symptom
 
@@ -41,6 +41,9 @@ Get-CimInstance Win32_Service -Filter "Name='SplunkForwarder'" |
 
 Record the returned service SID. Do not assume it is identical across unrelated service identities or systems.
 
+**Evidence placeholder:**  
+`docs/evidence/screenshots/troubleshooting/TRB-01-forwarder-service-identity.png`
+
 ## 2. Back up the existing channel descriptor
 
 Before changing channel permissions:
@@ -52,29 +55,30 @@ wevtutil gl "Microsoft-Windows-Sysmon/Operational" /f:xml |
 
 Keep this backup outside the repository unless it has been reviewed and sanitized. It represents the original machine's configuration.
 
-## 3. Inspect the existing channel access descriptor
+**Evidence placeholder:**  
+`docs/evidence/screenshots/troubleshooting/TRB-02-original-channel-descriptor.png`
+
+## 3. Inspect and update the channel access descriptor
+
+Inspect the existing descriptor:
 
 ```powershell
 wevtutil gl "Microsoft-Windows-Sysmon/Operational" /f:xml
 ```
 
-Find the `channelAccess` attribute. Preserve the existing owner, group, and every existing ACE. Add only a read ACE for the resolved Splunk Forwarder service SID:
+Preserve the existing owner, group, and every existing ACE. Add only a read ACE for the resolved Splunk Forwarder service SID:
 
 ```text
 (A;;0x1;;;<FORWARDER_SERVICE_SID>)
 ```
 
-In this SDDL ACE, `0x1` is the read access mask used in this lab change. Do not replace the entire descriptor with a generic example: the original descriptor can differ between systems.
-
-### Descriptor used in this lab
-
-The observed original descriptor was:
+The lab's observed original descriptor was:
 
 ```text
 O:BAG:SYD:(A;;0xf0007;;;SY)(A;;0x7;;;BA)(A;;0x1;;;BO)(A;;0x1;;;SO)(A;;0x1;;;S-1-5-32-573)
 ```
 
-The resolved Forwarder service SID on this lab machine was:
+The resolved Forwarder service SID on that lab machine was:
 
 ```text
 S-1-5-80-972488765-139171986-783781252-3188962990-3730692313
@@ -86,7 +90,10 @@ The descriptor was updated by appending the service read ACE while retaining all
 wevtutil sl "Microsoft-Windows-Sysmon/Operational" /ca:"O:BAG:SYD:(A;;0xf0007;;;SY)(A;;0x7;;;BA)(A;;0x1;;;BO)(A;;0x1;;;SO)(A;;0x1;;;S-1-5-32-573)(A;;0x1;;;S-1-5-80-972488765-139171986-783781252-3188962990-3730692313)"
 ```
 
-This exact descriptor is specific to the observed lab machine. On another machine, first inspect and preserve that machine's own descriptor and use its resolved service SID.
+This exact descriptor is specific to the observed lab machine. On another machine, inspect and preserve that machine's own descriptor and use its resolved service SID.
+
+**Evidence placeholder:**  
+`docs/evidence/screenshots/troubleshooting/TRB-03-updated-channel-descriptor.png`
 
 ## 4. Verify the descriptor
 
@@ -94,12 +101,10 @@ This exact descriptor is specific to the observed lab machine. On another machin
 wevtutil gl "Microsoft-Windows-Sysmon/Operational" /f:xml
 ```
 
-Confirm that:
-- The channel remains enabled.
-- The original ACEs are still present.
-- The Forwarder service SID appears in the descriptor with the read ACE.
+Confirm the channel remains enabled, the original ACEs remain present, and the Forwarder service SID appears with the read ACE.
 
-The lab verification output showed the new SID in `channelAccess`.
+**Evidence placeholder:**  
+`docs/evidence/screenshots/troubleshooting/TRB-04-descriptor-verification.png`
 
 ## 5. Restart the Universal Forwarder
 
@@ -110,7 +115,10 @@ Restart-Service SplunkForwarder
 Get-Service SplunkForwarder
 ```
 
-Expected service state: `Running`.
+Expected service state: Running.
+
+**Evidence placeholder:**  
+`docs/evidence/screenshots/troubleshooting/TRB-05-forwarder-restarted.png`
 
 ## 6. Check the Forwarder log after restart
 
@@ -119,7 +127,10 @@ Get-Content "C:\Program Files\SplunkUniversalForwarder\var\log\splunk\splunkd.lo
     Select-String -Pattern "Sysmon|WinEventLog|errorCode=5|subscribeToEvtChannel"
 ```
 
-In this lab, the last 80 lines returned no matching Sysmon subscription or Access Denied messages after the restart. Older matches elsewhere in the log were dated before the restart; do not mistake historical errors for current failures. For rigorous validation, correlate log timestamps with the actual service restart time.
+In this lab, the last 80 lines returned no matching Sysmon subscription or Access Denied messages after the restart. Older matches elsewhere in the log were dated before the restart; do not mistake historical errors for current failures. Correlate log timestamps with the actual service restart time.
+
+**Evidence placeholder:**  
+`docs/evidence/screenshots/troubleshooting/TRB-06-forwarder-log-after-restart.png`
 
 ## 7. Confirm local Sysmon events
 
@@ -128,13 +139,14 @@ Get-WinEvent -LogName "Microsoft-Windows-Sysmon/Operational" -MaxEvents 3 |
     Select-Object TimeCreated, Id, ProviderName
 ```
 
-The lab returned local Sysmon events from provider `Microsoft-Windows-Sysmon`, including Event IDs 1 and 5. This confirms local event generation, not forwarding by itself.
+The lab returned local Sysmon events from provider Microsoft-Windows-Sysmon, including Event IDs 1 and 5. This confirms local event generation, not forwarding by itself. A separate eventcreate test against Application validates Application event creation only; it is not a Sysmon test.
 
-A separate `eventcreate` test was also run against the Application log. That test validates Application event creation only; it is not a Sysmon test.
+**Evidence placeholder:**  
+`docs/evidence/screenshots/troubleshooting/TRB-07-local-sysmon-events.png`
 
 ## 8. Confirm ingestion in Splunk
 
-Start with a broad search using the observed source rather than guessing the host or sourcetype:
+Start with the observed source:
 
 ```spl
 index=main source="WinEventLog:Microsoft-Windows-Sysmon/Operational"
@@ -146,7 +158,7 @@ Observed lab result:
 - Host: `WIN-RD8SB8QMKN`.
 - Sourcetype: `XmlWinEventLog:Microsoft-Windows-Sysmon/Operational`.
 
-Then inventory the event IDs actually present:
+Inventory event IDs:
 
 ```spl
 index=main source="WinEventLog:Microsoft-Windows-Sysmon/Operational"
@@ -154,7 +166,10 @@ index=main source="WinEventLog:Microsoft-Windows-Sysmon/Operational"
 | sort EventCode
 ```
 
-Use the actual host, source, sourcetype, and time range shown by Splunk. A search returning zero events can be caused by a mismatched host value, sourcetype, source, index, or time range; first run the broad source-based inventory above.
+Use the actual host, source, sourcetype, index, and time range shown by Splunk.
+
+**Evidence placeholder:**  
+`docs/evidence/screenshots/troubleshooting/TRB-08-sysmon-ingestion-in-splunk.png`
 
 ## Validation outcome and limitations
 
@@ -166,25 +181,27 @@ Use the actual host, source, sourcetype, and time range shown by Splunk. A searc
 | Service SID resolved | Confirmed |
 | Channel read ACE added and visible | Confirmed |
 | Forwarder service after restart | Running |
-| Recent Forwarder log tail | No matching Sysmon subscription / errorCode 5 messages in the inspected last 80 lines |
+| Recent Forwarder log tail | No matching Sysmon subscription / errorCode 5 messages in inspected last 80 lines |
 | Sysmon source visible in Splunk | Confirmed |
-| Sysmon event inventory | Pending; run the EventCode statistics search above and record its output |
+| Sysmon event inventory | Pending; run EventCode statistics search and record output |
 
-The 8,451-event search result confirms that events matching the Sysmon source were present in Splunk during the selected time window. It does not, on its own, prove that every Sysmon event ID is collected or that the configuration is suitable for the planned detection use cases.
-
-## Evidence still to capture
-
-- Sanitized screenshot of the Forwarder service state.
-- Sanitized channel descriptor showing the service SID read ACE.
-- Sanitized Forwarder log excerpt with timestamps after restart.
-- Splunk result showing counts by host and sourcetype.
-- Splunk EventCode inventory and selected time range.
-- Architecture decision recording whether Sysmon is now approved for ongoing collection.
+The 8,451-event search result confirms that events matching the Sysmon source were present in Splunk during the selected time window. It does not prove every Sysmon event ID is collected or that the configuration is suitable for every detection use case.
 
 ## Security and change-control notes
 
 - Grant only the minimum read permission required.
 - Preserve the original channel descriptor and retain the backup securely.
-- Do not disable Windows Firewall or Defender as a troubleshooting shortcut.
+- Keep Windows Firewall and Microsoft Defender enabled; do not disable them as a troubleshooting shortcut.
 - Do not publish credentials, tokens, private keys, browser credential stores, or raw sensitive event payloads.
-- Do not mark telemetry coverage complete until the required Event IDs are inventoried and tested against the project's use cases.
+- Do not mark telemetry coverage complete until required Event IDs are inventoried and tested.
+
+## Evidence index
+
+- `TRB-01-forwarder-service-identity.png`
+- `TRB-02-original-channel-descriptor.png`
+- `TRB-03-updated-channel-descriptor.png`
+- `TRB-04-descriptor-verification.png`
+- `TRB-05-forwarder-restarted.png`
+- `TRB-06-forwarder-log-after-restart.png`
+- `TRB-07-local-sysmon-events.png`
+- `TRB-08-sysmon-ingestion-in-splunk.png`

@@ -56,8 +56,6 @@ index = main
 
 This example uses the `main` index as a placeholder. Confirm the index exists and is the intended destination before applying it. If the current deployment uses another index, preserve that approved choice.
 
-**Do not add the PowerShell Operational channel** to this baseline. PowerShell Event ID 4104 is not a dependency for the current SOC hunts.
-
 ## 4. Verify Sysmon locally
 
 On Windows, elevated PowerShell:

@@ -32,7 +32,7 @@ The current Windows telemetry design includes:
 - **Windows System**
 - **Windows Application**
 
-PowerShell Operational collection is not part of the current baseline. Do not add it to the forwarder configuration or use Event ID 4104 as a dependency for the documented hunts.
+The forwarder baseline is limited to the four channels listed above.
 
 Sysmon event coverage depends on the active Sysmon configuration. Confirm the event IDs and fields actually arriving in Splunk before relying on them. A missing event is a coverage gap, not proof that the activity did not occur.
 

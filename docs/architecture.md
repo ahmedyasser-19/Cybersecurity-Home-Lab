@@ -1,53 +1,64 @@
-# Lab Architecture
+# SOC Lab Architecture
+
+## Purpose
+
+The environment provides a small, evidence-driven SOC workflow for endpoint telemetry collection, SIEM investigation, threat hunting, IOC correlation, and detection engineering. Attack scenarios are documented independently under case studies.
 
 ## Logical components
 
-The current lab uses three virtual machines:
+1. **Kali Linux** — authorized adversary-emulation host running MITRE Caldera.
+2. **Windows Server 2019** — single monitored endpoint and lab target.
+3. **Ubuntu 24.04** — SIEM host running Splunk Enterprise.
+4. **Splunk Universal Forwarder** — transports selected Windows event channels to Splunk.
 
-1. **Kali Linux** — hosts MITRE Caldera and generates authorized infostealer test activity.
-2. **Windows Server** — the single target endpoint.
-3. **Ubuntu 24.04** — hosts Splunk Enterprise for centralized search and investigation.
-
-## Telemetry path
+## Telemetry flow
 
 ```text
 [Kali Linux / MITRE Caldera]
           |
-          | Authorized infostealer test operation
+          | Authorized lab emulation
           v
-[Windows Server - Target]
+[Windows Server 2019 - Monitored Endpoint]
           |
-          | Enabled Windows Event Log channels
+          +--> Sysmon Operational
+          +--> Windows Security
+          +--> Windows System
+          +--> Windows Application
+          |
           v
 [Splunk Universal Forwarder]
           |
-          | Forwarded events
+          | TCP forwarding (configured receiver)
           v
-[Ubuntu 24.04 - Splunk Enterprise]
+[Ubuntu 24.04 / Splunk Enterprise]
           |
           v
-[Threat hunting | IOC correlation | Detection | SOC investigation]
+[Telemetry validation | Threat hunting | IOC correlation]
+          |
+          v
+[Detection engineering | SOC investigation | Case reporting]
 ```
 
-## Telemetry design decision
+## Telemetry design
 
-**Sysmon is excluded from the current approved design.** The hunting work must not depend on Sysmon Event IDs, ProcessGuid, or Sysmon-specific sourcetypes.
+The current Windows collection baseline is:
 
-Candidate native Windows sources for the infostealer investigation, subject to configuration and ingestion validation:
+- `WinEventLog://Microsoft-Windows-Sysmon/Operational`
+- `WinEventLog://Security`
+- `WinEventLog://System`
+- `WinEventLog://Application`
 
-- **Security 4688** — process creation; command-line visibility requires the relevant audit policy and command-line inclusion setting.
-- **Security 4663** — object access; requires Object Access auditing and an appropriate SACL on the target files. It is not automatically generated for every file.
-- **Security 5156** — Windows Filtering Platform permitted connection; requires the relevant Filtering Platform auditing and can be high volume.
-- **PowerShell Operational 4104** — script-block content, only if the relevant PowerShell logging policy is enabled and the channel is collected.
+PowerShell Operational is not part of the approved collection baseline. Do not add Event ID 4104 or PowerShell channel dependencies to the current hunting design.
 
-These are candidate sources, not confirmed current coverage. Verify actual event arrival and fields in Splunk before relying on a hunt.
+Sysmon is installed on the Windows target and Sysmon Operational events have been observed in Splunk. The active Sysmon configuration determines which event types are generated. Verify event IDs, field extraction, host identity, and time range before using a source in an investigation.
 
 ## Splunk deployment
 
 - Splunk Enterprise 10.9.0.3 is installed natively on Ubuntu.
 - Docker is not part of the approved current deployment.
-- Windows Server is intended to run Splunk Universal Forwarder.
-- Confirm the actual receiver address, port, inputs, outputs, index, and sourcetype from the live configuration before changing anything.
+- Windows Server runs Splunk Universal Forwarder.
+- The expected Splunk receiver port is TCP 9997; verify the live listener and effective forwarder destination before changing configuration.
+- Splunk Web uses TCP 8000. Management TCP 8089 must remain restricted.
 
 ## Network notes
 
@@ -57,15 +68,15 @@ Previously observed Ubuntu addresses:
 
 These are historical observations, not guaranteed current values. Confirm addresses before using them in configuration.
 
-Tailscale is installed on lab systems. Remaining authentication, membership, and end-to-end validation are deferred; it is not assumed to be the forwarding path.
+Tailscale is installed on the three lab systems. Remaining authentication, membership, and end-to-end validation are deferred; Tailscale is not assumed to be the forwarding path until routing and receiver connectivity prove that.
 
 ## Explicitly unconfirmed
 
-- Current Windows audit policy and command-line process auditing.
-- Whether Security 4663 or 5156 auditing is configured.
-- Whether PowerShell 4104 is enabled and collected.
-- Effective Universal Forwarder inputs and outputs.
+- Current effective Universal Forwarder inputs and outputs.
+- Whether all four baseline channels remain enabled and readable by the forwarder.
+- Active Sysmon configuration and exact event ID coverage.
+- Current receiver destination and TCP 9997 reachability.
 - Current event ingestion, field extraction, and timestamp quality.
-- Exact Caldera ability outcomes for the infostealer operation.
+- Exact Caldera ability outcomes for each case study.
 
 Do not infer coverage from installation status alone. No Active Directory or DNS role is assumed on Windows Server.

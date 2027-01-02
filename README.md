@@ -1,4 +1,4 @@
-# Sentinel SOC Home Lab
+# SOC Home Lab
 
 An evidence-driven Security Operations Center (SOC) home lab built to demonstrate endpoint telemetry collection, centralized SIEM operations, threat hunting, IOC analysis, detection engineering, and incident investigation.
 
@@ -32,7 +32,7 @@ The current Windows telemetry design includes:
 - **Windows System**
 - **Windows Application**
 
-The forwarder baseline is limited to the four channels listed above.
+The forwarder baseline is limited to the four channels listed above. PowerShell Operational is not part of the approved baseline.
 
 Sysmon event coverage depends on the active Sysmon configuration. Confirm the event IDs and fields actually arriving in Splunk before relying on them. A missing event is a coverage gap, not proof that the activity did not occur.
 
@@ -47,7 +47,7 @@ Sysmon event coverage depends on the active Sysmon configuration. Confirm the ev
 
 ## Case studies
 
-- [Infostealer investigation](docs/case-studies/infostealer/README.md) — a separate, controlled case study for browser credential-store access behavior.
+- [Infostealer investigation](docs/case-studies/infostealer/README.md) — a separate, controlled case study for browser credential-store access behavior. It is not the scope or objective of the overall SOC platform.
 
 ## Documentation
 
@@ -56,6 +56,7 @@ Sysmon event coverage depends on the active Sysmon configuration. Confirm the ev
 - [Evidence and validation checklist](docs/evidence-checklist.md)
 - [Detection engineering](docs/detection-engineering.md)
 - [SOC threat-hunting methodology](docs/threat-hunting.md)
+- [Infostealer behavior correlation detection](docs/detections/infostealer-behavior-correlation.md)
 - [Home lab installation and deployment](docs/deployment/home-lab-installation.md)
 - [Windows telemetry deployment](docs/deployment/windows-telemetry.md)
 - [Windows Server preparation: VMware Tools, Tailscale, Chrome, Caldera agent, and Splunk forwarding](docs/deployment/windows-server-preparation.md)

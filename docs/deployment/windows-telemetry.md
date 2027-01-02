@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Document the existing Windows telemetry pipeline into Splunk. Sysmon is part of the current collection baseline. This guide configures collection only; it does not prescribe or execute an attack scenario.
+Document the existing Windows telemetry pipeline into Splunk. Sysmon is part of the approved collection baseline. This guide configures collection only; it does not prescribe or execute an attack scenario.
 
 ## 1. Confirm the forwarder installation
 
@@ -18,6 +18,9 @@ Test-Path "$UF\etc\system\local\outputs.conf"
 
 A missing local inputs.conf is not automatically an error: configuration may be supplied by another app directory or deployment method. Inspect effective configuration before creating or replacing files.
 
+**Evidence placeholder:**  
+`docs/evidence/screenshots/windows-telemetry/WIN-01-forwarder-installation.png`
+
 ## 2. Inspect effective configuration first
 
 ```powershell
@@ -28,6 +31,9 @@ Get-Content "$UF\etc\system\local\outputs.conf" -ErrorAction SilentlyContinue
 ```
 
 Do not overwrite existing stanzas. Check for duplicate or conflicting inputs and forwarding groups. Preserve the approved receiver and index settings. Redact sensitive addresses before publishing evidence.
+
+**Evidence placeholder:**  
+`docs/evidence/screenshots/windows-telemetry/WIN-02-effective-inputs-outputs.png`
 
 ## 3. Windows Event Log inputs
 
@@ -54,7 +60,10 @@ renderXml = 1
 index = main
 ```
 
-This example uses the `main` index as a placeholder. Confirm the index exists and is the intended destination before applying it. If the current deployment uses another index, preserve that approved choice.
+This example uses the `main` index as a placeholder. Confirm the index exists and is the intended destination before applying it. If the current deployment uses another index, preserve that approved choice. Do not add PowerShell Operational to the baseline and do not create duplicate channel stanzas.
+
+**Evidence placeholder:**  
+`docs/evidence/screenshots/windows-telemetry/WIN-03-effective-sysmon-input.png`
 
 ## 4. Verify Sysmon locally
 
@@ -66,7 +75,10 @@ Get-WinEvent -LogName 'Microsoft-Windows-Sysmon/Operational' -MaxEvents 10 |
   Select-Object TimeCreated, Id, ProviderName
 ```
 
-Service names vary by Sysmon installation. A service query returning no matching name is not sufficient to conclude Sysmon is absent; the event channel and installed binary/configuration should also be inspected.
+Service names vary by Sysmon installation. A service query returning no matching name is not sufficient to conclude Sysmon is absent; inspect the event channel and installed binary/configuration too.
+
+**Evidence placeholder:**  
+`docs/evidence/screenshots/windows-telemetry/WIN-04-sysmon-service-events.png`
 
 ## 5. Validate forwarding
 
@@ -78,10 +90,7 @@ Test-NetConnection <UBUNTU_SPLUNK_IP> -Port 9997
 & "$UF\bin\splunk.exe" list forward-server
 ```
 
-Expected:
-- Forwarder service is Running.
-- TCP test to the configured Splunk receiver succeeds.
-- Intended receiver appears active.
+Expected: Forwarder service Running, TCP test succeeds, and intended receiver appears active.
 
 On Ubuntu, confirm the receiver is listening:
 
@@ -90,6 +99,9 @@ sudo ss -lntp | grep ':9997'
 ```
 
 Keep management port 8089 restricted. Permit forwarding only from authorized lab endpoints.
+
+**Evidence placeholder:**  
+`docs/evidence/screenshots/windows-telemetry/WIN-05-forwarding-validation.png`
 
 ## 6. Validate data in Splunk
 
@@ -117,9 +129,10 @@ index=* host="<WINDOWS_HOST>" source="WinEventLog:Microsoft-Windows-Sysmon/Opera
 | sort EventCode
 ```
 
-If EventCode is not extracted, inspect the raw XML and use the actual field path. Do not assume every Sysmon Event ID is enabled by the active Sysmon configuration.
+The lab has observed sourcetype `XmlWinEventLog:Microsoft-Windows-Sysmon/Operational`; verify current values before using them. If EventCode is not extracted, inspect raw XML and use the actual field path. Do not assume every Sysmon Event ID is enabled by the active configuration.
 
-If no events appear, check the time range, actual sourcetype, index, channel subscription, Sysmon service/configuration, forwarder permissions, receiver, and forwarder logs. Absence of an event is not proof that behavior did not occur.
+**Evidence placeholder:**  
+`docs/evidence/screenshots/windows-telemetry/WIN-06-splunk-sysmon-ingestion.png`
 
 ## 7. Restart only after reviewing changes
 
@@ -132,10 +145,13 @@ Get-Service SplunkForwarder
 
 Do not restart or change collection settings while the Splunk server is in a disk-pressure/indexing-paused state without first resolving and validating server capacity.
 
+**Evidence placeholder:**  
+`docs/evidence/screenshots/windows-telemetry/WIN-07-forwarder-restart-validation.png`
+
 ## 8. Evidence to capture
 
 - Forwarder service state and version.
-- Redacted effective `btool inputs list --debug` and `btool outputs list --debug`.
+- Redacted effective btool inputs and outputs with source file paths.
 - Sysmon service/channel and active configuration evidence.
 - Receiver reachability and active forwarding status.
 - Splunk search results showing host, source, sourcetype, and Sysmon EventCode.
@@ -143,3 +159,6 @@ Do not restart or change collection settings while the Splunk server is in a dis
 - Any unavailable event source and the reason it is unavailable.
 
 Never commit passwords, tokens, private keys, browser databases, recovered secrets, or raw sensitive event data.
+
+**Evidence placeholder:**  
+`docs/evidence/screenshots/windows-telemetry/WIN-08-telemetry-evidence-summary.png`

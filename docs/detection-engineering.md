@@ -24,8 +24,6 @@ This document defines the reusable detection-engineering workflow for the lab. I
 | Windows System | Service, driver, startup, and OS events | Not a substitute for process-level telemetry |
 | Windows Application | Application-specific errors and operational context | Depends on application logging |
 
-PowerShell Operational / Event ID 4104 is not part of the current collection baseline and must not be treated as a required source.
-
 ## Correlation principles
 
 - Prefer Sysmon ProcessGuid and related process identifiers when present and correctly parsed.

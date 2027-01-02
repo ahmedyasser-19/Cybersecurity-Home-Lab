@@ -9,41 +9,38 @@ Capture sanitized screenshots or text output for each milestone. Redact password
 - [ ] Splunk service running and Splunk Web reachable.
 - [ ] Receiving port enabled and listener verified.
 - [ ] Available indexes, hosts, sources, and sourcetypes recorded.
+- [ ] Indexing health and available disk capacity verified.
 
 ## Windows target / Universal Forwarder
 
-- [ ] Windows edition and build.
+- [ ] Windows edition/build.
+- [ ] VMware Tools installed; VMTools service Running; clipboard test completed.
 - [ ] Universal Forwarder version and service status.
-- [ ] Effective inputs.conf and outputs.conf reviewed.
-- [ ] Security channel exists and is readable by the forwarder.
-- [ ] Audit Process Creation (4688) policy checked.
-- [ ] Include command line in process creation events setting checked.
-- [ ] Object Access auditing and test-file SACL checked if 4663 is required.
-- [ ] Filtering Platform Connection auditing checked only if 5156 is required.
-- [ ] PowerShell Script Block Logging checked only if 4104 is required.
+- [ ] Effective inputs.conf and outputs.conf reviewed with btool.
+- [ ] Forwarder receiver shown active.
+- [ ] Sysmon service and Sysmon Operational channel verified locally.
+- [ ] Sysmon Operational, Security, System, and Application channels verified in effective inputs.
+- [ ] Fresh events from the Windows host searchable in Splunk.
+- [ ] Sysmon EventCode inventory and representative raw event captured.
 
-## Infostealer scenario evidence
+## MITRE Caldera
 
-- [ ] Caldera operation report saved with per-ability status and timestamps.
-- [ ] Confirmed process execution evidence (Security 4688, if configured).
-- [ ] Browser credential-store path references recorded without exposing credential contents.
-- [ ] File/object access evidence (Security 4663) if configured.
-- [ ] Staging/copy evidence, if observable in the configured native logs.
-- [ ] Network connection evidence (Security 5156) if configured.
-- [ ] Destination and protocol context recorded.
-- [ ] No credential theft or successful transfer claim without outcome evidence.
+- [ ] Caldera server version and service/listener state.
+- [ ] Windows agent check-in verified in Caldera.
+- [ ] Case-specific operation report saved with per-ability status and timestamps.
+- [ ] Corresponding endpoint events located in Splunk.
+- [ ] Any failed, skipped, or unobserved ability recorded accurately.
 
-## Hunting and IOC correlation
+## Threat hunting and IOC correlation
 
 - [ ] Telemetry inventory and time range captured before hunting.
-- [ ] Baseline of normal browser and administrative activity.
-- [ ] Search results for process creation and credential-store references.
-- [ ] Search results for file/object access, if available.
-- [ ] Search results for network context, if available.
+- [ ] Baseline of normal endpoint and network activity.
+- [ ] Search results for the case-study hypothesis.
+- [ ] Representative process, file, registry, or network events captured where available.
 - [ ] Correlation rationale and identifiers documented; do not use timestamp proximity alone.
-- [ ] IOCs extracted and searched across the available sources.
-- [ ] False positives and coverage gaps documented.
-- [ ] Positive test and benign/negative test captured before detection validation.
+- [ ] IOCs extracted and searched across available sources.
+- [ ] False positives, confidence, and coverage gaps documented.
+- [ ] Positive and benign tests captured before detection validation.
 
 ## Deferred network validation
 

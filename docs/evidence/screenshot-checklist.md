@@ -1,6 +1,6 @@
 # SOC Lab Evidence Index
 
-Capture sanitized evidence for each platform milestone. Redact passwords, tokens, private keys, browser secrets, and personal data before committing screenshots.
+Capture sanitized evidence for each platform milestone. Redact passwords, tokens, private keys, browser secrets, and personal data before committing screenshots. Each evidence reference belongs immediately after the relevant procedure or finding; this index is the central cross-reference.
 
 ## A. VMware and VM inventory
 
@@ -68,12 +68,41 @@ Capture sanitized evidence for each platform milestone. Redact passwords, tokens
 47. Investigation timeline showing event references and correlation rationale.
 48. Positive and benign test results for any proposed detection.
 
+### Threat-hunting screenshot placeholders
+
+| Stage | Required filename |
+|---|---|
+| Workflow overview | `TH-00-workflow-overview.png` |
+| Expanded event fields | `TH-01-expanded-sysmon-event.png` |
+| 00 — Telemetry inventory | `TH-02-telemetry-inventory.png` |
+| 01 — Process baseline | `TH-03-process-baseline.png` |
+| 02 — Process review | `TH-04-process-commandline-review.png` |
+| 03 — File discovery | `TH-05-file-discovery.png` |
+| 04 — Credential discovery | `TH-06-credential-discovery.png` |
+| 05 — Network discovery | `TH-07-network-discovery.png` |
+| 06 — Run-key persistence | `TH-08-registry-runkey.png` |
+| 07 — Collection/staging | `TH-09-collection-staging.png` |
+| 08 — Potential exfiltration | `TH-10-potential-exfiltration.png` |
+| 09 — Correlated timeline | `TH-11-correlated-timeline.png` |
+| Detection validation | `TH-12-detection-validation.png` |
+
+### Detection screenshot placeholders
+
+- `DET-01-multibehavior-results.png`
+- `DET-02-expanded-event.png`
+- `DET-03-process-ancestry.png`
+- `DET-04-validation.png`
+
 ## G. Tailscale — when deferred validation resumes
 
 49. Tailscale status on Kali.
 50. Tailscale status on Windows Server.
 51. Tailscale status on Ubuntu.
 52. Successful peer connectivity tests in each required direction.
+
+## Existing 24-image archive
+
+See [Screenshot Archive](screenshots/README.md) for the exact 24 filenames and their destination folders. The archive's image files still need to be committed; the README entries are not substitutes for the actual image files.
 
 ## Evidence handling
 

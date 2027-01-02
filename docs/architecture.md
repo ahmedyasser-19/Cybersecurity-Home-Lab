@@ -48,7 +48,7 @@ The current Windows collection baseline is:
 - `WinEventLog://System`
 - `WinEventLog://Application`
 
-PowerShell Operational is not part of the approved collection baseline. Do not add Event ID 4104 or PowerShell channel dependencies to the current hunting design.
+The approved collection baseline is limited to the four channels listed above.
 
 Sysmon is installed on the Windows target and Sysmon Operational events have been observed in Splunk. The active Sysmon configuration determines which event types are generated. Verify event IDs, field extraction, host identity, and time range before using a source in an investigation.
 

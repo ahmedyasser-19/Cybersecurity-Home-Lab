@@ -1,58 +1,75 @@
-# Cybersecurity Home Lab
+# Sentinel SOC Home Lab
 
-An evidence-driven cybersecurity home lab focused on one scenario: **infostealer-style access to stored browser credentials**, telemetry validation, threat hunting, IOC correlation, and SOC investigation.
+An evidence-driven Security Operations Center (SOC) home lab built to demonstrate endpoint telemetry collection, centralized SIEM operations, threat hunting, IOC analysis, detection engineering, and incident investigation.
 
-## Project scope
+## Mission and objectives
 
-- Generate controlled infostealer-like activity on the Windows Server lab target using MITRE Caldera.
-- Collect available Windows telemetry and forward it to Splunk Enterprise.
-- Hunt for suspicious access to browser credential stores and related staging or network activity.
-- Correlate endpoint events and IOCs, document findings, and develop a focused detection.
-- Do not claim credential theft or successful data transfer without evidence of the outcome.
+- Operate a small multi-VM SOC environment using Kali Linux, Windows Server, and Ubuntu.
+- Collect endpoint telemetry from Windows using Sysmon and Windows Event Logs.
+- Forward endpoint events to Splunk Enterprise for search, analysis, and investigation.
+- Use MITRE Caldera for controlled adversary emulation on the lab target.
+- Build repeatable hunting workflows, correlate indicators across available sources, and document evidence-backed findings.
+- Develop and validate detections with positive and benign test cases.
 
-## Current lab components
+The repository documents the SOC platform and its operating procedures. Individual attack scenarios are maintained as separate case studies; the platform documentation is not an instruction to execute a particular attack.
 
-| Component | Role | Current known state |
+## Lab architecture
+
+| Component | SOC role | Current known state |
 |---|---|---|
-| Kali Linux VM | Caldera / authorized activity host | Present; scenario evidence must be checked against the operation report |
-| Windows Server VM | Single lab target | Present; Windows Security telemetry is the planned non-Sysmon source |
-| Ubuntu 24.04 VM | Splunk server | Splunk Enterprise 10.9.0.3 installed natively |
-| Splunk Universal Forwarder | Windows event forwarding | Installed; effective inputs, outputs, and current ingestion require validation |
-| Tailscale | Private connectivity overlay | Installed on lab systems; remaining validation is deferred |
+| Kali Linux VM | Adversary emulation / Caldera operator | Present; Caldera operation evidence is maintained separately |
+| Windows Server 2019 VM | Monitored endpoint / lab target | Present; Sysmon telemetry is visible in Splunk |
+| Ubuntu 24.04 VM | SIEM / log management | Splunk Enterprise 10.9.0.3 installed natively |
+| Splunk Universal Forwarder | Endpoint log transport | Installed on Windows; effective configuration and continuous ingestion require periodic validation |
+| Tailscale | Private connectivity overlay | Installed on all three lab systems; remaining end-to-end validation is deferred |
 
-**Telemetry decision:** Sysmon is not part of the current approved design. Hunting must use Windows-native event sources that are actually enabled and ingested. Missing event types must be recorded as coverage gaps, not treated as proof that activity did not occur.
+## Telemetry baseline
 
-## Threat hunting workflow
+The current Windows telemetry design includes:
 
-1. Validate host, index, source, sourcetype, time range, and available Windows event IDs.
-2. Establish a baseline for process creation and normal browser activity.
-3. Hunt for process command lines and file access involving browser credential stores.
-4. Correlate credential-store references with file access, staging, and network context where available.
-5. Extract and search IOCs; document confidence and limitations.
-6. Convert only evidence-backed behavior into a tested detection.
+- **Sysmon – Microsoft-Windows-Sysmon/Operational**
+- **Windows Security**
+- **Windows System**
+- **Windows Application**
 
-See [Threat hunting – Infostealer](docs/threat-hunting.md).
+PowerShell Operational collection is not part of the current baseline. Do not add it to the forwarder configuration or use Event ID 4104 as a dependency for the documented hunts.
 
-## Project documentation
+Sysmon event coverage depends on the active Sysmon configuration. Confirm the event IDs and fields actually arriving in Splunk before relying on them. A missing event is a coverage gap, not proof that the activity did not occur.
+
+## SOC operating model
+
+1. **Platform validation** — verify hosts, services, forwarder configuration, receiver connectivity, and ingestion.
+2. **Telemetry assessment** — inventory sources, sourcetypes, event IDs, fields, time coverage, and gaps.
+3. **Threat hunting** — establish baselines, investigate suspicious behavior, and preserve the reasoning behind each pivot.
+4. **IOC analysis** — extract, normalize, enrich, and search indicators across available telemetry.
+5. **Detection engineering** — build focused searches and validate them against positive and benign activity.
+6. **Case management** — document scope, evidence, timeline, findings, confidence, impact, and recommendations.
+
+## Case studies
+
+- [Infostealer investigation](docs/case-studies/infostealer/README.md) — a separate, controlled case study for browser credential-store access behavior.
+
+## Documentation
 
 - [Architecture](docs/architecture.md)
 - [Implementation status](docs/implementation-status.md)
 - [Evidence and validation checklist](docs/evidence-checklist.md)
 - [Detection engineering](docs/detection-engineering.md)
-- [Threat hunting – Infostealer](docs/threat-hunting.md)
-- [Complete home lab installation runbook](docs/deployment/home-lab-installation.md)
+- [SOC threat-hunting methodology](docs/threat-hunting.md)
+- [Home lab installation and deployment](docs/deployment/home-lab-installation.md)
 - [Windows telemetry deployment](docs/deployment/windows-telemetry.md)
 - [Windows Server preparation: VMware Tools, Tailscale, Chrome, Caldera agent, and Splunk forwarding](docs/deployment/windows-server-preparation.md)
-- [Screenshot evidence request](docs/evidence/screenshot-checklist.md)
+- [Screenshot evidence index](docs/evidence/screenshot-checklist.md)
 
-## Working principles
+## Engineering principles
 
 1. Preserve approved architecture; do not add technologies without an explicit decision.
-2. Validate every implementation step and retain evidence.
-3. Distinguish installed, configured, tested, and validated.
-4. Record unresolved issues and telemetry gaps.
-5. Use only authorized, controlled activity on lab systems.
+2. Distinguish installed, configured, tested, and validated.
+3. Validate every implementation step and retain evidence.
+4. Record unresolved issues, telemetry gaps, and assumptions.
+5. Do not claim an attack outcome, credential access, or data transfer without supporting evidence.
+6. Keep implementation procedures separate from case-study analysis and future improvements.
 
 ## Disclaimer
 
-This project is for defensive cybersecurity education and testing on systems and networks owned by the project owner or explicitly authorized for assessment.
+This repository is for defensive cybersecurity education and controlled testing on systems and networks owned by the project owner or explicitly authorized for assessment.

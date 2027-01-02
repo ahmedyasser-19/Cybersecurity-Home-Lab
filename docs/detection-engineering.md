@@ -1,61 +1,48 @@
 # Detection Engineering and SOC Investigation
 
-## Scope
+## Purpose
 
-The current detection use case is limited to **infostealer-style access to stored browser credentials**. Ransomware and brute-force detections are not part of the current scope.
-
-Sysmon is excluded from the approved design. Searches must use verified Windows-native telemetry and must state their source and field assumptions.
+This document defines the reusable detection-engineering workflow for the lab. Individual hypotheses and detection content belong in separate case studies.
 
 ## Investigation workflow
 
 1. Validate data availability, host identity, index, source, sourcetype, time range, and event fields.
-2. Establish a baseline for normal browser, backup, migration, and administrative activity.
-3. Hunt for suspicious process creation and references to browser credential-store files.
-4. Review file/object access and staging evidence where Security auditing provides it.
-5. Correlate network activity with the process and file context where reliable identifiers are available.
-6. Extract and search IOCs across available events.
+2. Establish a baseline for normal endpoint, user, application, and network activity.
+3. Form a behavior-based hypothesis and state the telemetry required to test it.
+4. Hunt across the available Sysmon and Windows Event Log sources.
+5. Correlate events using the strongest identifiers actually present.
+6. Extract and search IOCs across available sources.
 7. Develop a focused detection only after reviewing positive and benign examples.
-8. Record the investigation outcome and confidence, including missing telemetry.
+8. Record investigation outcome, confidence, scope, and telemetry limitations.
 
-## Candidate Windows telemetry
+## Current telemetry sources
 
-| Event | Purpose | Dependency / limitation |
+| Source | Typical investigative value | Limitation |
 |---|---|---|
-| Security 4688 | Process creation and possible command line | Process Creation auditing; command-line inclusion must be enabled |
-| Security 4663 | Object access to a file | Object Access auditing and a suitable SACL; not a universal file-read log |
-| Security 5156 | Permitted network connection | Filtering Platform Connection auditing; may be high volume |
-| PowerShell 4104 | PowerShell script-block content | Script Block Logging policy and channel collection |
+| Sysmon Operational | Process creation, network connections, file creation, registry changes, image loads, and other events selected by the active configuration | Coverage depends on Sysmon configuration; event IDs and fields must be verified |
+| Windows Security | Authentication, account, audit, and policy events | Depends on audit policy and event channel permissions |
+| Windows System | Service, driver, startup, and OS events | Not a substitute for process-level telemetry |
+| Windows Application | Application-specific errors and operational context | Depends on application logging |
 
-These event IDs are candidates only. Confirm that they exist in the live Splunk data before using them in a hunt. Sysmon fields such as ProcessGuid are not assumed.
-
-## Infostealer behavior hypothesis
-
-A non-browser process that references or accesses a browser credential store, stages a copy, and then communicates externally deserves investigation. Each signal alone is insufficient:
-
-- A path or filename reference is not proof that the file was read.
-- A file-access event is not proof that credentials were decrypted or recovered.
-- A network connection is not proof that credential data was transmitted.
-- Caldera operation completion is not proof that every ability succeeded.
-
-Candidate ATT&CK mapping: T1555 Credentials from Password Stores; T1555.003 Web Browsers only when the observed target is a browser store. Reassess if the target is another password store.
+PowerShell Operational / Event ID 4104 is not part of the current collection baseline and must not be treated as a required source.
 
 ## Correlation principles
 
-- Prefer reliable process identifiers and parent/child context when the event sources expose them.
-- Windows Security events may not provide a stable cross-event process GUID. If correlation relies on PID and time, document PID reuse and time-window limitations.
-- Do not correlate events on time proximity alone.
-- Treat hostname, username, path, process name, and IP address as context rather than unique identifiers.
-- Keep the Caldera host and its agent communications in scope; do not filter out expected lab traffic before reviewing it.
+- Prefer Sysmon ProcessGuid and related process identifiers when present and correctly parsed.
+- Use host identity and event time as supporting context, not as unique identifiers.
+- When correlating Security events with Sysmon, account for different process-ID formats and possible PID reuse.
+- Do not correlate events on timestamp proximity alone.
+- Document missing fields, clock differences, delayed ingestion, and configuration gaps.
 
 ## IOC handling
 
-Record each IOC with its source event, timestamp, host, user, context, confidence, and first/last-seen time. Search the IOC across all available indexes and sources, but distinguish an IOC match from proof of malicious activity. Never store recovered passwords or browser credential contents in the repository.
+Record each IOC with its source event, timestamp, host, user, context, confidence, and first/last-seen time. Search the indicator across all available indexes and sources. Distinguish an IOC match from proof of malicious activity. Never store recovered passwords, browser credential contents, or other secrets in the repository.
 
 ## Detection record
 
 For each proposed detection, document:
 - Name and objective.
-- Behavior and ATT&CK mapping.
+- Behavior hypothesis and ATT&CK mapping where appropriate.
 - Required index, sourcetype, event IDs, and fields.
 - SPL search and assumptions.
 - Positive test and expected match.
@@ -65,4 +52,4 @@ For each proposed detection, document:
 - Telemetry gaps and known bypasses.
 - Validation date and evidence reference.
 
-No detection is validated until it is tested against the intended telemetry and its limitations are recorded. A saved search is not a scheduled alert.
+A saved search is not a scheduled alert. No detection is validated until it is tested against the intended telemetry and its limitations are recorded.

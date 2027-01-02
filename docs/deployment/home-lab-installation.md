@@ -14,9 +14,9 @@ The lab has three virtual machines:
 
 Tailscale is the intended overlay network and is installed on Kali Linux, Windows Server, and Ubuntu. The VMs do **not** need to share one fixed private subnet for peer-to-peer lab communication when Tailscale is authenticated and routing/firewall policy permits it. VMware NAT/Host-only networking may still be used for internet access or local VM management. Tailscale login, tailnet membership, and peer-to-peer tests were previously deferred and remain unverified until evidence is collected.
 
-**Attack scope:** infostealer behavior only. Do not include ransomware or brute-force scenarios in the current attack/hunting implementation.
+**SOC scope:** platform operations, endpoint telemetry, threat hunting, IOC analysis, detection engineering, and incident investigation. Individual attack scenarios are maintained as separate case studies.
 
-**Telemetry decision:** Sysmon is excluded from the current approved design. Use Windows-native event sources only, and only when the corresponding policy, channel, collection, and Splunk ingestion have been verified.
+**Telemetry decision:** Sysmon is part of the approved Windows telemetry baseline. Collect Sysmon Operational plus the Windows Security, System, and Application channels. PowerShell Operational is not part of the current baseline.
 
 ## 2. Important network history — verify before use
 
@@ -71,7 +71,13 @@ VM creation procedure (VMware Workstation):
 4. Choose the VMware network adapter mode that provides the required internet access and/or local management. Tailscale provides the intended cross-VM overlay once all peers are logged in.
 5. Boot the ISO, select language/keyboard, choose Install now, select the required Windows Server 2019 edition with Desktop Experience if a GUI is needed, accept the license, and choose Custom installation.
 6. Select the VM's virtual disk, complete setup, set a strong unique Administrator password, and sign in.
-7. Install VMware Tools if required for display, clipboard, and guest integration; verify the installation rather than assuming it succeeded.
+7. Install VMware Tools in the Windows Server guest:
+   - In VMware Workstation, select the Windows Server VM and choose **VM → Install VMware Tools** (or **Reinstall VMware Tools**).
+   - In Windows, open the mounted VMware Tools DVD drive.
+   - Run `setup64.exe` as Administrator and complete the installation wizard.
+   - Restart Windows when prompted.
+   - In elevated PowerShell, run `Get-Service VMTools` and confirm the service is **Running**.
+   - Test clipboard copy/paste between the host and guest. Do not mark guest integration complete until both service status and a harmless copy/paste test succeed.
 8. Install Windows updates, set a clear hostname, and capture the OS build and network configuration.
 
 Do not claim the current target is definitely Server 2019 until the Windows About/`winver` screenshot confirms it. The previously supplied PDF says Server 2022; this runbook records the user's requested 2019 target and flags that evidence check.
@@ -241,13 +247,24 @@ sudo ss -lntp | grep ':9997'
 
 ### 5.4 Windows event inputs
 
-Do not add a Sysmon input. Inspect the actual input configuration and collect only the approved Windows-native channels. Candidate channels and event IDs:
-- Security Event 4688: process creation; command-line content requires the corresponding policy.
-- Security Event 4663: object access; requires Object Access auditing and a suitable SACL on the specific target.
-- Security Event 5156: permitted network connection; requires Filtering Platform Connection auditing and can be high volume.
-- Microsoft-Windows-PowerShell/Operational Event 4104: requires Script Block Logging policy.
+The approved baseline consists of:
+- Application
+- System
+- Security
+- Microsoft-Windows-Sysmon/Operational
 
-A channel input does not enable the underlying audit policy. Confirm each event is generated locally, forwarded, indexed, and searchable before using it for hunting.
+Example Sysmon stanza (add only if it is not already present in the effective configuration):
+
+```ini
+[WinEventLog://Microsoft-Windows-Sysmon/Operational]
+disabled = 0
+renderXml = 1
+index = main
+```
+
+Keep the existing approved index if it differs from `main`. Do not create duplicate channel stanzas. PowerShell Operational is not part of the current baseline.
+
+A channel input does not enable Sysmon events by itself. Confirm Sysmon is installed, its service and configuration are active, the channel contains events, the forwarder can read it, and fresh events are searchable in Splunk.
 
 ## 6. Kali Linux and MITRE Caldera
 
@@ -283,25 +300,17 @@ Validation commands:
 
 Remaining Phase 1 Tailscale/network validation was explicitly deferred. Keep this marked deferred, not completed or cancelled. Also keep the Tailscale overlay separate from the VM host-only forwarding path unless current routing evidence proves otherwise.
 
-## 8. Infostealer-only attack and threat hunting
+## 8. SOC operations and case studies
 
-The only attack scenario in this project scope is controlled infostealer-style access to browser credential stores.
+Use the general [SOC threat-hunting methodology](../threat-hunting.md) for data validation, baselining, hypothesis development, IOC analysis, and reporting.
 
-Hunt stages:
-1. Process execution and baseline.
-2. Browser credential-store path references.
-3. Audited file/object access where available.
-4. Staging/copy behavior where observable.
-5. Network context.
-6. IOC extraction and cross-event correlation.
-7. Detection validation using positive and benign tests.
-
-Do not claim credential theft, decryption, or exfiltration based only on a command-line path, file-access event, or network connection. Caldera operation success must be reconciled against per-ability results and endpoint telemetry.
+Attack-specific procedures and findings are maintained separately. The current [Infostealer investigation case study](../case-studies/infostealer/README.md) is one example; it does not define the scope of the entire SOC platform.
 
 See:
-- [Threat hunting – Infostealer](../threat-hunting.md)
+- [SOC threat-hunting methodology](../threat-hunting.md)
 - [Detection engineering](../detection-engineering.md)
 - [Windows telemetry deployment](windows-telemetry.md)
+- [Infostealer investigation case study](../case-studies/infostealer/README.md)
 
 ## 9. Troubleshooting history
 
@@ -331,8 +340,8 @@ Do not mark the lab deployment complete until:
 - Receiving TCP 9997 is listening.
 - Universal Forwarder is running and points to the current SIEM address.
 - Effective inputs are known and approved Windows channels are configured.
-- Fresh Windows events are searchable in Splunk.
-- Caldera agent is online and the infostealer operation report is captured.
-- At least one infostealer hunt is run against real lab telemetry.
-- Positive and benign test evidence is recorded.
+- Fresh Sysmon and Windows Event Log events are searchable in Splunk.
+- Caldera agent check-in is evidenced where adversary emulation is in scope.
+- At least one documented SOC hunt is run against real lab telemetry.
+- Positive and benign test evidence is recorded for each detection claimed as validated.
 - Deferred Tailscale work remains clearly labelled as deferred until separately validated.
